@@ -867,6 +867,40 @@
     } else banner.hidden = true;
   }
 
+  /* ================= 外觀（白天／夜晚／自動） ================= */
+  var THEME_KEY = 'tw2027-theme';
+  var themeMeta = document.querySelector('meta[name="theme-color"]');
+  var darkMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function currentTheme() {
+    try { var t = localStorage.getItem(THEME_KEY); if (t === 'light' || t === 'dark') return t; } catch (e) { /* 忽略 */ }
+    return 'auto';
+  }
+  function applyTheme(t) {
+    var root = document.documentElement;
+    if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t);
+    else if (!EMBED) root.removeAttribute('data-theme');
+    document.querySelectorAll('[data-theme-set]').forEach(function (b) {
+      b.setAttribute('aria-checked', String(b.dataset.themeSet === t));
+    });
+    var dark = t === 'dark' || (t === 'auto' && (root.getAttribute('data-theme') === 'dark' || (!root.hasAttribute('data-theme') && darkMQ && darkMQ.matches)));
+    if (themeMeta) themeMeta.setAttribute('content', dark ? '#201c17' : '#c2410c');
+  }
+  var embedTheme = EMBED ? document.documentElement.getAttribute('data-theme') : null;
+  document.querySelectorAll('[data-theme-set]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.dataset.themeSet;
+      try { if (t === 'auto') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, t); } catch (e) { /* 忽略 */ }
+      if (t === 'auto' && EMBED) {
+        if (embedTheme) document.documentElement.setAttribute('data-theme', embedTheme);
+        else document.documentElement.removeAttribute('data-theme');
+      }
+      applyTheme(t);
+      toast({ light: '已切換為白天模式', dark: '已切換為夜晚模式', auto: '外觀跟隨系統設定' }[t]);
+    });
+  });
+  if (darkMQ && darkMQ.addEventListener) darkMQ.addEventListener('change', function () { applyTheme(currentTheme()); });
+  applyTheme(currentTheme());
+
   /* ================= 全部重繪 ================= */
   function renderAll(keepCustom) {
     renderHeader();
