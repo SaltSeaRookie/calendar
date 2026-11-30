@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>2027 台灣行事曆</title>
+  <meta name="description" content="台灣 2027（民國 116 年）政府行政機關辦公日曆：連假清單、全年月曆、請假配置器、拼假模擬、特休追蹤、匯出行事曆。">
+  <meta name="theme-color" content="#c2410c">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='10' width='52' height='48' rx='8' fill='%23c2410c'/%3E%3Crect x='6' y='10' width='52' height='14' rx='6' fill='%237c2d12'/%3E%3Ctext x='32' y='51' font-size='24' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3E27%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <span class="brand-year">2027</span>
+        <div>
+          <h1>台灣行事曆</h1>
+          <p class="sub">民國 116 年・政府行政機關辦公日曆</p>
+        </div>
+      </div>
+      <div class="hero-count" id="heroCount" aria-live="polite"></div>
+    </div>
+  </header>
+    <nav class="tabs" role="tablist" aria-label="功能">
+      <button role="tab" data-tab="overview" aria-selected="true">總覽</button>
+      <button role="tab" data-tab="calendar" aria-selected="false">月曆・拼假</button>
+      <button role="tab" data-tab="planner" aria-selected="false">請假規劃</button>
+      <button role="tab" data-tab="tools" aria-selected="false">工具・分享</button>
+      <button role="tab" data-tab="settings" aria-selected="false">排班設定</button>
+    </nav>
+
+  <div class="wrap">
+    <div id="shareBanner" class="banner" hidden></div>
+    <div id="scheduleBanner" class="banner subtle" hidden></div>
+  </div>
+
+  <main class="wrap">
+    <!-- 總覽 -->
+    <section id="tab-overview" class="tab-panel" role="tabpanel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>全年統計</h2>
+          <div class="stat-row" id="statRow"></div>
+          <h3 class="mini-title">每月上班天數</h3>
+          <div class="month-bars" id="monthBars"></div>
+        </div>
+        <div class="card">
+          <h2>差一點就連起來</h2>
+          <p class="hint">請 1～2 天特休，就能把國定假日變成 4 天以上的連假。</p>
+          <ul class="near-list" id="nearList"></ul>
+          <button class="btn ghost" data-goto="planner">用請假配置器幫我排 →</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>連假清單</h2>
+          <label class="switch-label"><input type="checkbox" id="showSingles"> 顯示單日假期</label>
+        </div>
+        <p class="hint">依政府行政機關辦公日曆表。2027 年沒有補班日。</p>
+        <ol class="holiday-list" id="holidayList"></ol>
+      </div>
+    </section>
+
+    <!-- 月曆 -->
+    <section id="tab-calendar" class="tab-panel" role="tabpanel" hidden>
+      <div class="cal-toolbar card">
+        <div class="seg" role="radiogroup" aria-label="點日期時">
+          <button role="radio" data-calmode="view" aria-checked="true">查看詳情</button>
+          <button role="radio" data-calmode="leave" aria-checked="false">點選請假</button>
+          <button role="radio" data-calmode="shift" aria-checked="false">調整排班</button>
+        </div>
+        <div class="legend" id="legend"></div>
+      </div>
+
+      <div class="sim-bar card" id="simBar"></div>
+
+      <div class="months" id="months"></div>
+    </section>
+
+    <!-- 請假規劃 -->
+    <section id="tab-planner" class="tab-panel" role="tabpanel" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <h2>請假配置器</h2>
+          <form id="optForm" class="form" autocomplete="off">
+            <label class="field">
+              <span>今年可以用幾天特休？</span>
+              <div class="stepper">
+                <button type="button" data-step="-1" aria-label="減少">−</button>
+                <input type="number" id="optBudget" min="0" max="60" value="7" inputmode="numeric">
+                <button type="button" data-step="1" aria-label="增加">＋</button>
+              </div>
+            </label>
+
+            <fieldset class="field">
+              <legend>想怎麼休？</legend>
+              <div class="seg" role="radiogroup">
+                <label><input type="radio" name="optMode" value="spread" checked> 分散成好幾次小連假</label>
+                <label><input type="radio" name="optMode" value="long"> 集中排一次長假</label>
+              </div>
+            </fieldset>
+
+            <fieldset class="field">
+              <legend>避開這些月份（不在這些月份請假）</legend>
+              <div class="month-chips" id="exclMonths"></div>
+            </fieldset>
+
+            <div class="field">
+              <span>一定要休的日期（例如生日）</span>
+              <div class="inline">
+                <input type="date" id="mustInput" min="2027-01-01" max="2027-12-31">
+                <button type="button" class="btn" id="mustAdd">加入</button>
+              </div>
+              <div class="chips" id="mustList"></div>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>特休餘額</h2>
+          <div class="form">
+            <div class="inline wrap-row">
+              <label class="field small">
+                <span>2027 年特休總天數</span>
+                <input type="number" id="quota" min="0" max="60" value="7" inputmode="numeric">
+              </label>
+              <label class="field small">
+                <span>已經用掉（未記在月曆上）</span>
+                <input type="number" id="usedExtra" min="0" max="60" value="0" inputmode="numeric">
+              </label>
+            </div>
+          </div>
+          <div id="balance"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 id="optTitle">建議方案</h2>
+        <div id="optResult"></div>
+      </div>
+
+      <div class="card">
+        <h2>CP 值排行榜</h2>
+        <p class="hint">CP 值 = 連休天數 ÷ 請假天數。在你的特休額度與條件內，每一筆都是獨立的選項。</p>
+        <div class="table-wrap"><table class="rank" id="rankTable"></table></div>
+      </div>
+    </section>
+
+    <!-- 工具 -->
+    <section id="tab-tools" class="tab-panel" role="tabpanel" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <h2>工作天計算機</h2>
+          <p class="hint">依你的排班設定計算，可選擇是否扣掉你排的特休。</p>
+          <h3 class="mini-title">A 到 B 之間有幾個工作天</h3>
+          <div class="inline wrap-row">
+            <input type="date" id="wdA" min="2027-01-01" max="2027-12-31" value="2027-01-01" aria-label="開始日期">
+            <span>到</span>
+            <input type="date" id="wdB" min="2027-01-01" max="2027-12-31" value="2027-12-31" aria-label="結束日期">
+          </div>
+          <p class="result" id="wdBetween"></p>
+
+          <h3 class="mini-title">從某天起算 N 個工作天後</h3>
+          <div class="inline wrap-row">
+            <input type="date" id="wdStart" min="2027-01-01" max="2027-12-31" aria-label="起算日">
+            <span>後第</span>
+            <input type="number" id="wdN" value="10" min="1" max="250" class="w-num" inputmode="numeric" aria-label="工作天數">
+            <span>個工作天</span>
+          </div>
+          <p class="result" id="wdAfter"></p>
+          <label class="switch-label"><input type="checkbox" id="wdUseLeave" checked> 扣掉我排的特休</label>
+        </div>
+
+        <div class="card">
+          <h2>匯出到行事曆</h2>
+          <p class="hint">下載 .ics 檔，可以匯入 Google 日曆、Apple 行事曆、Outlook。</p>
+          <label class="switch-label"><input type="checkbox" id="icsHolidays" checked> 國定假日與補假</label>
+          <label class="switch-label"><input type="checkbox" id="icsLeave" checked> 我的請假計畫</label>
+          <label class="switch-label"><input type="checkbox" id="icsObs"> 紀念日（不放假）</label>
+          <button class="btn primary" id="icsBtn">下載 .ics</button>
+          <details class="howto">
+            <summary>怎麼匯入？</summary>
+            <ul>
+              <li><b>Google 日曆</b>：電腦版 → 設定 → 匯入與匯出 → 選擇檔案。</li>
+              <li><b>iPhone</b>：在「檔案」或 LINE 裡點開 .ics → 加入全部。</li>
+              <li><b>Outlook</b>：檔案 → 開啟與匯出 → 匯入/匯出。</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>分享我的 2027 休假計畫</h2>
+        <div class="share-grid">
+          <div>
+            <p class="hint">產生一張圖片，可以存起來傳 LINE 或發 IG。</p>
+            <label class="field small"><span>圖片上的名字（可留空）</span>
+              <input type="text" id="shareName" maxlength="16" placeholder="例如：小明">
+            </label>
+            <div class="inline wrap-row">
+              <button class="btn primary" id="imgBtn">產生圖片</button>
+              <button class="btn" id="imgDownload" hidden>下載圖片</button>
+              <button class="btn" id="imgShare" hidden>分享…</button>
+            </div>
+            <h3 class="mini-title">分享連結</h3>
+            <p class="hint">對方打開連結就能看到你排的假，也能套用到自己的月曆一起排。</p>
+            <div class="inline">
+              <input type="text" id="shareLink" readonly aria-label="分享連結">
+              <button class="btn" id="copyLink">複製</button>
+            </div>
+          </div>
+          <div class="share-preview"><canvas id="shareCanvas" width="1080" height="1350" aria-label="休假計畫圖片預覽"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 設定 -->
+    <section id="tab-settings" class="tab-panel" role="tabpanel" hidden>
+      <div class="card">
+        <h2>我的上班方式</h2>
+        <p class="hint">預設是「週休二日、照政府行事曆上班」。輪班或排班制可以在這裡改，月曆、配置器、工作天計算都會跟著變。</p>
+        <fieldset class="field">
+          <legend>排班類型</legend>
+          <div class="radio-list">
+            <label><input type="radio" name="schMode" value="standard" checked> <b>週休二日</b>（照政府行事曆）</label>
+            <label><input type="radio" name="schMode" value="weekly"> <b>固定休星期幾</b>（例如做六休一、週休二日但休週日週一）</label>
+            <label><input type="radio" name="schMode" value="cycle"> <b>輪班循環</b>（例如做四休二、做二休二）</label>
+          </div>
+        </fieldset>
+
+        <div class="field" id="weeklyBox" hidden>
+          <span>每週休息的日子</span>
+          <div class="month-chips" id="restDays"></div>
+        </div>
+
+        <div class="field" id="cycleBox" hidden>
+          <span>循環方式</span>
+          <div class="inline wrap-row">
+            <select id="cyclePreset" aria-label="常見循環">
+              <option value="WWWWRR">做四休二</option>
+              <option value="WWRR">做二休二</option>
+              <option value="WWWRRR">做三休三</option>
+              <option value="WWWWWRR">做五休二</option>
+              <option value="WWWWWWR">做六休一</option>
+              <option value="custom">自訂…</option>
+            </select>
+            <input type="text" id="cycleCustom" placeholder="W=上班 R=休息，例如 WWWRWWRR" hidden aria-label="自訂循環">
+          </div>
+          <label class="field small"><span>循環的第一個上班日</span>
+            <input type="date" id="cycleStart" min="2026-01-01" max="2027-12-31" value="2027-01-01">
+          </label>
+          <div class="cycle-preview" id="cyclePreview"></div>
+        </div>
+
+        <label class="switch-label" id="followBox" hidden><input type="checkbox" id="followHolidays" checked> 國定假日、補假也放假</label>
+
+        <p class="hint">個別日子不一樣？到「月曆・拼假」選「調整排班」，直接點日期改成上班或休息。</p>
+        <div class="inline wrap-row">
+          <button class="btn" id="clearOverrides">清除所有排班調整</button>
+          <button class="btn danger" id="resetAll">全部重設</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>關於資料</h2>
+        <p>假日資料來自<a href="https://www.dgpa.gov.tw/" target="_blank" rel="noopener">行政院人事行政總處</a>核定的《116 年（2027 年）政府行政機關辦公日曆表》：全年放假 121 天、沒有補行上班日。</p>
+        <p class="hint">這份日曆適用於政府機關，民間企業的放假依《勞動基準法》與公司規定，請以公司公告為準。你的設定和請假計畫只存在這台裝置的瀏覽器裡。</p>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dayDialog" class="sheet" aria-labelledby="dayTitle">
+    <form method="dialog" class="sheet-inner">
+      <div class="sheet-head">
+        <h2 id="dayTitle"></h2>
+        <button class="icon-btn" value="close" aria-label="關閉">✕</button>
+      </div>
+      <div id="dayBody"></div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <footer class="wrap footer">
+    資料來源：行政院人事行政總處・本站僅供規劃參考
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
