@@ -30,9 +30,12 @@
       return d;
     } catch (e) { return null; }
   }
+  var saveListeners = [];
   function save() {
     try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* 私密模式等情況忽略 */ }
+    saveListeners.forEach(function (fn) { try { fn(); } catch (e) { /* 忽略 */ } });
   }
+  var DATA_KEYS = ['quota', 'usedExtra', 'leave', 'overrides', 'schedule', 'opt', 'shareName'];
 
   var state = load() || defaults();
   var model;
@@ -918,6 +921,32 @@
   if (EMBED && PUBLIC_URL) {
     $('embedFoot').hidden = false;
   }
+
+  /* 提供給 extras.js（雲端存檔、許願）使用的介面 */
+  window.TWApp = {
+    EMBED: EMBED, PUBLIC_URL: PUBLIC_URL,
+    getData: function () {
+      var d = {};
+      DATA_KEYS.forEach(function (k) { d[k] = JSON.parse(JSON.stringify(state[k])); });
+      return d;
+    },
+    setData: function (d) {
+      var base = defaults();
+      DATA_KEYS.forEach(function (k) { state[k] = d && d[k] !== undefined ? d[k] : base[k]; });
+      state.schedule = C.normalizeSchedule(state.schedule);
+      state.opt = Object.assign(base.opt, state.opt || {});
+      commit();
+    },
+    hasPersonalData: function () {
+      return state.leave.length > 0 || Object.keys(state.overrides).length > 0 || state.schedule.mode !== 'standard';
+    },
+    summary: function (d) {
+      d = d || state;
+      return '特休 ' + (d.leave || []).length + ' 天' + (d.schedule && d.schedule.mode !== 'standard' ? '、' + scheduleLabel(C.normalizeSchedule(d.schedule)) : '');
+    },
+    onSave: function (fn) { saveListeners.push(fn); },
+    ask: ask, toast: toast, setTab: setTab
+  };
 
   renderAll();
   setTab(state.tab || 'overview');

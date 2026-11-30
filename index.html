@@ -30,6 +30,13 @@
         </div>
       </div>
       <div class="hero-count" id="heroCount" aria-live="polite"></div>
+      <div class="header-tools">
+      <button type="button" class="account-btn" id="accountBtn" data-goto="settings" aria-label="Google 帳號與雲端存檔">
+        <span class="avatar" id="accountAvatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+        </span>
+        <span id="accountLabel">登入</span>
+      </button>
       <div class="theme-switch" role="radiogroup" aria-label="外觀">
         <button type="button" role="radio" data-theme-set="light" aria-checked="false" title="白天模式">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg><span>白天</span>
@@ -41,6 +48,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span>夜晚</span>
         </button>
       </div>
+      </div>
     </div>
   </header>
     <nav class="tabs" role="tablist" aria-label="功能">
@@ -48,7 +56,8 @@
       <button role="tab" data-tab="calendar" aria-selected="false">月曆・拼假</button>
       <button role="tab" data-tab="planner" aria-selected="false">請假規劃</button>
       <button role="tab" data-tab="tools" aria-selected="false">工具・分享</button>
-      <button role="tab" data-tab="settings" aria-selected="false">排班設定</button>
+      <button role="tab" data-tab="settings" aria-selected="false">設定・帳號</button>
+      <button role="tab" data-tab="wish" aria-selected="false">向作者許願</button>
     </nav>
 
   <div class="wrap">
@@ -240,6 +249,12 @@
 
     <!-- 設定 -->
     <section id="tab-settings" class="tab-panel" role="tabpanel" hidden>
+      <div class="card" id="cloudCard">
+        <h2>Google 帳號雲端存檔</h2>
+        <p class="hint">登入 Google 帳號後，你的特休計畫、排班設定會存到你自己的 Google 雲端硬碟（應用程式專用資料夾，不會出現在你的檔案清單，作者也看不到），換手機或電腦登入就能接著用。</p>
+        <div id="cloudBody"></div>
+      </div>
+
       <div class="card">
         <h2>我的上班方式</h2>
         <p class="hint">預設是「週休二日、照政府行事曆上班」。輪班或排班制可以在這裡改，月曆、配置器、工作天計算都會跟著變。</p>
@@ -288,7 +303,52 @@
       <div class="card">
         <h2>關於資料</h2>
         <p>假日資料來自<a href="https://www.dgpa.gov.tw/" target="_blank" rel="noopener">行政院人事行政總處</a>核定的《116 年（2027 年）政府行政機關辦公日曆表》：全年放假 121 天、沒有補行上班日。</p>
-        <p class="hint">這份日曆適用於政府機關，民間企業的放假依《勞動基準法》與公司規定，請以公司公告為準。你的設定和請假計畫只存在這台裝置的瀏覽器裡。</p>
+        <p class="hint">這份日曆適用於政府機關，民間企業的放假依《勞動基準法》與公司規定，請以公司公告為準。你的設定和請假計畫預設存在這台裝置的瀏覽器裡；登入 Google 帳號後，會另外存一份到你自己的 Google 雲端硬碟。</p>
+      </div>
+    </section>
+    <!-- 許願 -->
+    <section id="tab-wish" class="tab-panel" role="tabpanel" hidden>
+      <div class="card wish-card">
+        <h2>向作者許願</h2>
+        <p class="hint">想要什麼功能、發現日期有錯，或是有任何建議，都可以寫在這裡，會直接寄給作者。</p>
+        <form id="wishForm" class="form" novalidate>
+          <fieldset class="field">
+            <legend>想說的是</legend>
+            <div class="seg" role="radiogroup">
+              <label><input type="radio" name="wishType" value="新功能許願" checked> 新功能許願</label>
+              <label><input type="radio" name="wishType" value="問題回報"> 問題回報</label>
+              <label><input type="radio" name="wishType" value="日期資料有誤"> 日期資料有誤</label>
+              <label><input type="radio" name="wishType" value="其他建議"> 其他</label>
+            </div>
+          </fieldset>
+          <label class="field">
+            <span>內容</span>
+            <textarea id="wishMsg" rows="6" maxlength="2000" required placeholder="例如：希望可以加上 2028 年的行事曆"></textarea>
+            <small class="counter" id="wishCount">0 / 2000</small>
+          </label>
+          <div class="inline wrap-row">
+            <label class="field small grow-field">
+              <span>怎麼稱呼你（可留空）</span>
+              <input type="text" id="wishName" maxlength="40" autocomplete="nickname">
+            </label>
+            <label class="field small grow-field">
+              <span>回覆用的 email（可留空，留了作者才能回你）</span>
+              <input type="email" id="wishEmail" maxlength="120" autocomplete="email" inputmode="email">
+            </label>
+          </div>
+          <input type="text" id="wishHoney" name="_honey" tabindex="-1" autocomplete="off" class="honey" aria-hidden="true">
+          <div class="inline wrap-row">
+            <button type="submit" class="btn primary" id="wishSend">送出許願</button>
+            <span class="hint" id="wishStatus" role="status" aria-live="polite"></span>
+          </div>
+          <p class="hint">送出的內容會透過 FormSubmit 服務轉寄到作者信箱。</p>
+        </form>
+        <div id="wishEmbed" class="notice" hidden>這個預覽頁面不能直接送出，請到<a class="public-link" href="#" target="_blank" rel="noopener">完整版網站</a>許願，或寄信到 <b class="select-all" id="wishAddr1"></b>。</div>
+        <details class="howto">
+          <summary>送不出去？用自己的信箱寄</summary>
+          <p>寄到 <b class="select-all" id="wishAddr2"></b> <button type="button" class="btn sm" id="wishCopy">複製信箱</button></p>
+          <p><a id="wishMailto" href="#">用信箱 App 開啟</a></p>
+        </details>
       </div>
     </section>
   </main>
@@ -320,8 +380,10 @@
     <p id="embedFoot" hidden>要下載 .ics 或用分享連結，請開<a class="public-link" href="#" target="_blank" rel="noopener">完整版網站</a>。</p>
   </footer>
 
+  <script src="js/config.js"></script>
   <script src="js/data.js"></script>
   <script src="js/core.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/extras.js"></script>
 </body>
 </html>
