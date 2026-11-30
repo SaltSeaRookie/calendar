@@ -292,6 +292,16 @@ dialog.sheet::backdrop { background: rgba(20, 14, 8, .45); }
   .tab-panel[hidden] { display: none; }
 }
 
+/* 月曆頁：年度摘要與月曆下方資訊 */
+.year-strip { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.year-chips { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: .9rem; color: var(--muted); }
+.ychip b { color: var(--text); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.ychip.hl b { color: var(--accent); }
+.chip-sep { width: 1px; height: 18px; background: var(--line); }
+.below-cal { display: grid; gap: 16px; grid-template-columns: 1fr; scroll-margin-top: 64px; }
+.side-stack { display: grid; gap: 16px; align-content: start; }
+@media (min-width: 960px) { .below-cal { grid-template-columns: 3fr 2fr; } }
+
 /* 多日選取 */
 .pick-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .mode-leave .day { touch-action: manipulation; user-select: none; -webkit-user-select: none; }

@@ -52,8 +52,7 @@
     </div>
   </header>
     <nav class="tabs" role="tablist" aria-label="功能">
-      <button role="tab" data-tab="overview" aria-selected="true">總覽</button>
-      <button role="tab" data-tab="calendar" aria-selected="false">月曆・拼假</button>
+      <button role="tab" data-tab="calendar" aria-selected="true">月曆</button>
       <button role="tab" data-tab="planner" aria-selected="false">請假規劃</button>
       <button role="tab" data-tab="tools" aria-selected="false">工具・分享</button>
       <button role="tab" data-tab="settings" aria-selected="false">設定・帳號</button>
@@ -66,36 +65,14 @@
   </div>
 
   <main class="wrap">
-    <!-- 總覽 -->
-    <section id="tab-overview" class="tab-panel" role="tabpanel">
-      <div class="grid-2">
-        <div class="card">
-          <h2>全年統計</h2>
-          <div class="stat-row" id="statRow"></div>
-          <h3 class="mini-title">每月上班天數</h3>
-          <div class="month-bars" id="monthBars"></div>
-        </div>
-        <div class="card">
-          <h2>差一點就連起來</h2>
-          <p class="hint">請 1～2 天特休，就能把國定假日變成 4 天以上的連假。</p>
-          <ul class="near-list" id="nearList"></ul>
-          <button class="btn ghost" data-goto="planner">用請假配置器幫我排 →</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2>連假清單</h2>
-          <label class="switch-label"><input type="checkbox" id="showSingles"> 顯示單日假期</label>
-        </div>
-        <p class="hint">依政府行政機關辦公日曆表。2027 年沒有補班日。</p>
-        <ol class="holiday-list" id="holidayList"></ol>
-      </div>
-    </section>
 
     <!-- 月曆 -->
-    <section id="tab-calendar" class="tab-panel" role="tabpanel" hidden>
+    <section id="tab-calendar" class="tab-panel" role="tabpanel">
       <div class="cal-toolbar card">
+        <div class="year-strip">
+          <div class="year-chips" id="statRow"></div>
+          <button type="button" class="btn ghost sm" id="toHolidays">連假清單 ↓</button>
+        </div>
         <div class="seg" role="radiogroup" aria-label="點日期時">
           <button role="radio" data-calmode="view" aria-checked="true">查看詳情</button>
           <button role="radio" data-calmode="leave" aria-checked="false">點選請假</button>
@@ -108,6 +85,30 @@
 
       <div class="months" id="months"></div>
       <div class="sel-bar" id="selBar" role="region" aria-label="多日選取" aria-live="polite" hidden></div>
+
+      <div class="below-cal" id="holidays">
+        <div class="card">
+          <div class="card-head">
+            <h2>連假清單</h2>
+            <label class="switch-label"><input type="checkbox" id="showSingles"> 顯示單日假期</label>
+          </div>
+          <p class="hint">依政府行政機關辦公日曆表。2027 年沒有補班日。</p>
+          <ol class="holiday-list" id="holidayList"></ol>
+        </div>
+        <div class="side-stack">
+          <div class="card">
+            <h2>差一點就連起來</h2>
+            <p class="hint">請 1～2 天特休，就能把國定假日變成 4 天以上的連假。</p>
+            <ul class="near-list" id="nearList"></ul>
+            <button class="btn ghost" data-goto="planner">用請假配置器幫我排 →</button>
+          </div>
+          <div class="card">
+            <h2>每月上班天數</h2>
+            <p class="hint">依你的排班與請假計算，綠色是上班最少的月份。</p>
+            <div class="month-bars" id="monthBars"></div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- 請假規劃 -->

@@ -15,7 +15,7 @@
       quota: 7, usedExtra: 0, leave: [], overrides: {},
       schedule: C.normalizeSchedule(),
       opt: { budget: 7, mode: 'spread', excludeMonths: [], mustDates: [] },
-      calMode: 'view', leavePick: 'multi', showSingles: false, tab: 'overview', shareName: ''
+      calMode: 'view', leavePick: 'multi', showSingles: false, tab: 'calendar', shareName: ''
     };
   }
   function load() {
@@ -154,13 +154,13 @@
     var longCount = PERIODS.filter(function (p) { return p.isLong; }).length;
     var personal = state.schedule.mode !== 'standard' || Object.keys(state.overrides).length || state.leave.length;
     var html =
-      stat(official.off, '全年放假天數', true) +
-      stat(official.work, '全年上班天數') +
-      stat(longCount, '3 天以上連假');
+      chip('2027 放假', official.off, '天', true) +
+      chip('上班', official.work, '天') +
+      chip('3 天以上連假', longCount, '個');
     if (personal) {
-      html += stat(mine.off, '你的休假（含特休 ' + mine.leave + ' 天）', true) +
-        stat(mine.work, '你的上班天數') +
-        stat(vacationBlocks().length, '你排的休假次數');
+      html += '<span class="chip-sep" aria-hidden="true"></span>' +
+        chip('你的休假', mine.off, '天（含特休 ' + mine.leave + ' 天）', true) +
+        chip('你的上班', mine.work, '天');
     }
     $('statRow').innerHTML = html;
 
@@ -200,9 +200,13 @@
           '<button class="btn sm" data-add="' + c.days.join(',') + '">加入月曆</button>') + '</li>';
     }).join('') : '<li>依你目前的排班，沒有請 1～2 天就能接成連假的機會。</li>';
   }
+  function chip(label, n, unit, hl) {
+    return '<span class="ychip' + (hl ? ' hl' : '') + '">' + esc(label) + ' <b>' + n + '</b> ' + esc(unit) + '</span>';
+  }
   function stat(n, label, hl) {
     return '<div class="stat' + (hl ? ' hl' : '') + '"><div class="num">' + n + '</div><div class="lbl">' + esc(label) + '</div></div>';
   }
+  $('toHolidays').addEventListener('click', function () { $('holidays').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('showSingles').addEventListener('change', function (e) { state.showSingles = e.target.checked; save(); renderOverview(); });
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-add]');
@@ -1077,7 +1081,7 @@
   };
 
   renderAll();
-  setTab(state.tab || 'overview');
+  setTab(state.tab && $('tab-' + state.tab) ? state.tab : 'calendar');
   handleIncoming();
   window.addEventListener('hashchange', handleIncoming);
 })();
