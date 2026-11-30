@@ -20,6 +20,7 @@
   --leave: #0f766e;
   --leave-bg: #c9f0e8;
   --leave-ink: #ffffff;
+  --sel-tint: rgba(194, 65, 12, .14);
   --custom: #6d28d9;
   --custom-bg: #ebe1fd;
   --obs: #7a6f62;
@@ -34,7 +35,7 @@
     --line: #3a332b; --accent: #fb923c; --accent-ink: #1b120a; --accent-soft: #3b2415;
     --holiday: #f87171; --holiday-bg: #4a1d1d; --comp: #fdba74; --comp-bg: #4a2c14;
     --weekend: #e9b88f; --weekend-bg: #2b2520; --makeup-bg: #233148; --makeup: #a9c1e8;
-    --leave: #5eead4; --leave-bg: #123b36; --leave-ink: #062b27; --custom: #c4b5fd; --custom-bg: #2e2250; --obs: #a89c8d;
+    --leave: #5eead4; --leave-bg: #123b36; --leave-ink: #062b27; --sel-tint: rgba(251, 146, 60, .22); --custom: #c4b5fd; --custom-bg: #2e2250; --obs: #a89c8d;
     --shadow: 0 1px 2px rgba(0,0,0,.3);
     color-scheme: dark;
   }
@@ -44,7 +45,7 @@
   --line: #3a332b; --accent: #fb923c; --accent-ink: #1b120a; --accent-soft: #3b2415;
   --holiday: #f87171; --holiday-bg: #4a1d1d; --comp: #fdba74; --comp-bg: #4a2c14;
   --weekend: #e9b88f; --weekend-bg: #2b2520; --makeup-bg: #233148; --makeup: #a9c1e8;
-  --leave: #5eead4; --leave-bg: #123b36; --leave-ink: #062b27; --custom: #c4b5fd; --custom-bg: #2e2250; --obs: #a89c8d;
+  --leave: #5eead4; --leave-bg: #123b36; --leave-ink: #062b27; --sel-tint: rgba(251, 146, 60, .22); --custom: #c4b5fd; --custom-bg: #2e2250; --obs: #a89c8d;
   --shadow: 0 1px 2px rgba(0,0,0,.3);
   color-scheme: dark;
 }
@@ -212,7 +213,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width
 .day.today { outline: 2px solid var(--text); outline-offset: -2px; }
 .day.instreak:not(.leave) { box-shadow: inset 0 -3px 0 var(--leave); }
 .day.empty { visibility: hidden; cursor: default; }
-.mode-leave .day.work:hover { background: var(--leave-bg); }
+.mode-leave:not(.pick-multi) .day.work:hover { background: var(--leave-bg); }
 
 .sim-bar { display: grid; gap: 10px; }
 .sim-bar[hidden] { display: none; }
@@ -290,6 +291,26 @@ dialog.sheet::backdrop { background: rgba(20, 14, 8, .45); }
   .site-header, .cal-toolbar, .sim-bar, .footer, .tabs { display: none !important; }
   .tab-panel[hidden] { display: none; }
 }
+
+/* 多日選取 */
+.pick-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.mode-leave .day { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.day { -webkit-tap-highlight-color: transparent; }
+.day.sel, .day.sel:hover { box-shadow: inset 0 0 0 2px var(--accent); background-image: linear-gradient(var(--sel-tint), var(--sel-tint)); }
+.day.sel-anchor, .day.sel-anchor:hover { box-shadow: inset 0 0 0 3px var(--accent); }
+.pick-multi .day:hover:not(.sel) { box-shadow: inset 0 0 0 2px var(--line); }
+.sel-bar {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 30;
+  width: min(760px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 12px 14px; display: flex; gap: 10px 14px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+}
+.sel-text { display: grid; gap: 2px; min-width: 0; font-size: .92rem; }
+.sel-text span { color: var(--muted); }
+.sel-text .sel-gain { color: var(--text); }
+.sel-text .sel-gain b { color: var(--leave); font-size: 1.1rem; }
+.sel-text em.over { color: var(--holiday); font-style: normal; }
+.sel-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab-panel#tab-calendar { padding-bottom: 96px; }
 
 /* 帳號按鈕 */
 .account-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-size: .85rem; font-weight: 600; padding: 3px 10px 3px 3px; border-radius: 999px; cursor: pointer; min-height: 34px; max-width: 160px; }
