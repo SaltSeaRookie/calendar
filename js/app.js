@@ -15,7 +15,7 @@
       quota: 7, usedExtra: 0, leave: [], overrides: {},
       schedule: C.normalizeSchedule(),
       opt: { budget: 7, mode: 'spread', excludeMonths: [], mustDates: [] },
-      calMode: 'view', leavePick: 'multi', showSingles: false, tab: 'calendar', shareName: ''
+      calMode: 'leave', showSingles: false, tab: 'calendar', shareName: ''
     };
   }
   function load() {
@@ -27,6 +27,7 @@
       for (var k in d) if (s[k] !== undefined) d[k] = s[k];
       d.schedule = C.normalizeSchedule(d.schedule);
       d.opt = Object.assign(defaults().opt, d.opt || {});
+      if (d.calMode !== 'shift') d.calMode = 'leave'; // 舊版的「查看詳情」已併入
       return d;
     } catch (e) { return null; }
   }
@@ -115,6 +116,7 @@
     document.querySelectorAll('.tab-panel').forEach(function (p) {
       p.hidden = p.id !== 'tab-' + tab;
     });
+    if (typeof renderSelBar === 'function' && model) renderSelBar();
     save();
   }
   document.querySelectorAll('.tabs [role=tab]').forEach(function (b) {
@@ -263,7 +265,7 @@
 
   function renderCalendar() {
     var wrap = $('months');
-    wrap.className = 'months mode-' + state.calMode + (state.calMode === 'leave' && state.leavePick === 'multi' ? ' pick-multi' : '');
+    wrap.className = 'months mode-' + state.calMode + (state.calMode === 'leave' ? ' pick-multi' : '');
     var inStreak = new Set();
     vacationBlocks().forEach(function (b) { for (var k = b.start; k <= b.end; k++) inStreak.add(k); });
     var html = '';
@@ -305,7 +307,7 @@
   /* ---------- 多日選取 ---------- */
   var sel = null;          // { a: 起點, b: 終點（null 表示只點了起點） }
   var drag = null;         // 滑鼠拖曳中的起點
-  function multiOn() { return state.calMode === 'leave' && state.leavePick === 'multi'; }
+  function multiOn() { return state.calMode === 'leave'; }
   function selRange() {
     if (!sel) return null;
     var b = sel.b === null ? sel.a : sel.b;
@@ -322,14 +324,46 @@
   }
   function clearSel() { sel = null; paintSel(); }
 
+  function dayInfoHtml(n) {
+    var entries = C.govEntries(n).filter(function (e) { return !e.context; });
+    var why = model.reason[n];
+    var title = mdwy(n) + (entries.length ? '・' + entries.map(function (e) { return e.name; }).join('、') : '');
+    var lines = [];
+    entries.forEach(function (e) { if (e.note) lines.push(esc(e.note)); else if (e.type === 'observance') lines.push('紀念日，一般上班族不放假'); });
+    var btns = '';
+    if (model.isLeave(n)) {
+      var s = model.streakAt(n);
+      lines.push('你排的特休，在 ' + shortRange(s.start, s.end) + ' 連休 <b>' + s.length + '</b> 天之中');
+      btns += '<button type="button" class="btn sm" data-sel="toggle">取消這天請假</button>';
+    } else if (model.isRest(n)) {
+      var s2 = model.streakAt(n);
+      var kind = why === 'weekend' ? '週末' : why === 'schedule' ? '依你的排班休息' : why === 'custom-rest' ? '你自訂的休息日' : '放假';
+      lines.push(kind + (s2.length > 1 ? '，在 ' + shortRange(s2.start, s2.end) + ' 連休 <b>' + s2.length + '</b> 天之中' : ''));
+    } else {
+      var t = model.streakAt(n, new Set([n]));
+      lines.push((why === 'custom-work' ? '你自訂的上班日' : '上班日') + '。這天請假可以連休 <b>' + t.length + '</b> 天（' + shortRange(t.start, t.end) + '）');
+      btns += '<button type="button" class="btn primary sm" data-sel="toggle">請這天假</button>';
+    }
+    btns += '<button type="button" class="btn sm" data-sel="extend">選取多天</button>' +
+      '<button type="button" class="btn ghost sm" data-sel="detail">詳細</button>' +
+      '<button type="button" class="icon-btn sm" data-sel="cancel" aria-label="取消選取">✕</button>';
+    return '<div class="sel-text"><b>' + esc(title) + '</b><span class="sel-gain">' + lines.join('<br>') + '</span></div><div class="sel-actions">' + btns + '</div>';
+  }
+
   function renderSelBar() {
     var bar = $('selBar');
     var r = selRange();
-    if (!multiOn() || !r) { bar.hidden = true; return; }
-    bar.hidden = false;
+    var show = multiOn() && !!r && state.tab === 'calendar';
+    bar.hidden = !show;
+    document.body.classList.toggle('has-selbar', show);
+    if (!show) return;
     if (sel.b === null) {
-      bar.innerHTML = '<div class="sel-text"><b>起點 ' + mdwy(sel.a) + '</b><span>再點一下結束的日期（可以跨月）</span></div>' +
-        '<div class="sel-actions"><button type="button" class="btn sm" data-sel="cancel">取消</button></div>';
+      if (sel.extending) {
+        bar.innerHTML = '<div class="sel-text"><b>起點 ' + mdwy(sel.a) + '</b><span>再點結束的日期（可以跨月）</span></div>' +
+          '<div class="sel-actions"><button type="button" class="btn ghost sm" data-sel="cancel">取消</button></div>';
+        return;
+      }
+      bar.innerHTML = dayInfoHtml(sel.a);
       return;
     }
     var work = [], leave = [];
@@ -360,6 +394,16 @@
     var r = selRange();
     var act = b.dataset.sel;
     if (act === 'cancel' || !r) { clearSel(); return; }
+    if (act === 'extend') { sel.extending = true; paintSel(); toast('請點結束的日期'); return; }
+    if (act === 'detail') { openDay(sel.a); return; }
+    if (act === 'toggle') {
+      var n0 = sel.a, wasLeave = model.isLeave(n0);
+      toggleLeave(n0);
+      if (wasLeave) toast(C.md(n0) + ' 取消請假');
+      else { var st0 = model.streakAt(n0); toast(C.md(n0) + ' 請假 → 連休 ' + st0.length + ' 天（' + shortRange(st0.start, st0.end) + '）'); }
+      paintSel();
+      return;
+    }
     var days = [];
     for (var n = r.start; n <= r.end; n++) days.push(n);
     if (act === 'apply') {
@@ -378,9 +422,10 @@
   });
 
   function pickDay(n) {
-    if (!C.inYear(n)) return;
-    if (!sel || sel.b !== null) sel = { a: n, b: null };
-    else sel.b = n;
+    if (!C.inYear(n)) { openDay(n); return; }
+    if (sel && sel.b === null && sel.extending) sel = { a: sel.a, b: n };
+    else if (sel && sel.b === null && sel.a === n) sel = null;   // 再點同一天：取消選取
+    else sel = { a: n, b: null };
     paintSel();
   }
   var lastPointer = '';
@@ -394,7 +439,8 @@
     e.preventDefault();
     var n = +b.dataset.n;
     if (!C.inYear(n)) return;
-    if (sel && (sel.b === null || e.shiftKey)) { sel = { a: sel.a, b: n }; paintSel(); return; }
+    if (sel && ((sel.b === null && sel.extending) || e.shiftKey)) { sel = { a: sel.a, b: n }; paintSel(); return; }
+    if (sel && sel.b === null && sel.a === n) { sel = null; paintSel(); return; }
     drag = n;
     sel = { a: n, b: null };
     paintSel();
@@ -418,15 +464,7 @@
       pickDay(n);
       return;
     }
-    if (state.calMode === 'leave') {
-      if (model.isLeave(n)) { toggleLeave(n); toast(C.md(n) + ' 取消請假'); }
-      else if (model.isWork(n)) {
-        toggleLeave(n);
-        var s = model.streakAt(n);
-        toast(C.md(n) + ' 請假 → 連休 ' + s.length + ' 天（' + shortRange(s.start, s.end) + '）');
-      } else toast(C.md(n) + ' 本來就放假');
-      focusDay(n);
-    } else if (state.calMode === 'shift') {
+    if (state.calMode === 'shift') {
       cycleOverride(n);
       focusDay(n);
     } else openDay(n);
@@ -466,17 +504,10 @@
       (state.leave.length ? '<button class="btn sm" id="clearLeave">清除所有請假</button>' : '') +
       '</div>';
 
-    if (state.calMode === 'view') {
-      html += '<p class="hint" style="margin:0">想自己拼假？選上方「點選請假」，直接點日期就能請假，連休天數會即時更新。</p>';
-    } else if (state.calMode === 'shift') {
+    if (state.calMode === 'shift') {
       html += '<p class="hint" style="margin:0">點日期可以在「上班 → 休息 → 恢復原樣」之間切換，適合輪班、排班或公司另外公告的調整。</p>';
     } else {
-      html += '<div class="pick-row"><div class="seg" role="radiogroup" aria-label="點選方式">' +
-        '<button type="button" role="radio" data-pick="multi" aria-checked="' + (state.leavePick === 'multi') + '">多日選取</button>' +
-        '<button type="button" role="radio" data-pick="single" aria-checked="' + (state.leavePick === 'single') + '">單日點選</button></div>' +
-        '<span class="hint" style="margin:0">' + (state.leavePick === 'multi'
-          ? '點起點、再點終點就能一次選好幾天（可以跨月）；電腦也可以按住滑鼠拖曳。'
-          : '點一下工作日就請假，再點一下取消。') + '</span></div>';
+      html += '<p class="hint" style="margin:0">點日期可以看放假原因、一鍵請假；要一次請好幾天，點「選取多天」再點結束日，電腦也可以按住滑鼠拖曳。</p>';
       var sg = C.suggestions(model).slice(0, 5);
       html += sg.length ? '<div><div class="hint" style="margin:0 0 6px">再多請一點就能連起來：</div><div class="sugg">' + sg.map(function (s) {
         return '<button class="btn sm" data-add="' + s.days.join(',') + '">再請 ' + s.cost + ' 天（' + dayList(s.days) +
@@ -484,12 +515,6 @@
       }).join('') + '</div></div>' : '<p class="hint" style="margin:0">目前沒有請 1～2 天就能接成 4 天以上連假的日子。</p>';
     }
     $('simBar').innerHTML = html;
-    $('simBar').querySelectorAll('[data-pick]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        state.leavePick = b.dataset.pick; save(); sel = null;
-        renderCalendar(); renderSim(); renderSelBar();
-      });
-    });
     var cl = $('clearLeave');
     if (cl) cl.addEventListener('click', function () {
       ask('確定要清除月曆上全部 ' + state.leave.length + ' 天特休嗎？', '清除', function () { state.leave = []; commit(); toast('已清除'); });
