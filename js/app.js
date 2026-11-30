@@ -5,6 +5,9 @@
   var STORE = 'tw2027-cal-v1';
   var WEEK = C.WEEK;
   var TODAY = C.todayN();
+  // 在 Claude 網頁預覽中執行時，無法下載檔案；分享連結改指向公開網址
+  var EMBED = !!window.TW_EMBED;
+  var PUBLIC_URL = window.TW_PUBLIC_URL || '';
 
   /* ================= 狀態 ================= */
   function defaults() {
@@ -60,6 +63,16 @@
     toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2200);
   }
   function commit() { rebuild(); save(); renderAll(); }
+
+  /* 頁面內的確認視窗（取代瀏覽器的 confirm()） */
+  function ask(msg, okLabel, cb) {
+    var d = $('askDialog');
+    $('askMsg').textContent = msg;
+    $('askOk').textContent = okLabel || '確定';
+    d.returnValue = '';
+    d.onclose = function () { if (d.returnValue === 'ok') cb(); };
+    if (d.showModal) d.showModal(); else if (window.confirm(msg)) cb();
+  }
 
   function addLeave(ns) {
     var set = new Set(state.leave);
@@ -345,7 +358,7 @@
     $('simBar').innerHTML = html;
     var cl = $('clearLeave');
     if (cl) cl.addEventListener('click', function () {
-      if (confirm('確定要清除月曆上全部 ' + state.leave.length + ' 天特休嗎？')) { state.leave = []; commit(); }
+      ask('確定要清除月曆上全部 ' + state.leave.length + ' 天特休嗎？', '清除', function () { state.leave = []; commit(); toast('已清除'); });
     });
   }
 
@@ -507,7 +520,10 @@
     var days = lastOpt.must.map(C.toN);
     if (b.dataset.apply === 'plan') lastOpt.plan.forEach(function (c) { days = days.concat(c.days); });
     else days = days.concat(lastOpt.alternatives[+b.dataset.i].days);
-    if (state.leave.length && !confirm('要用這個方案取代月曆上原本排的 ' + state.leave.length + ' 天特休嗎？')) return;
+    if (state.leave.length) ask('要用這個方案取代月曆上原本排的 ' + state.leave.length + ' 天特休嗎？', '取代', function () { applyDays(days); });
+    else applyDays(days);
+  });
+  function applyDays(days) {
     state.leave = days.map(C.toISO);
     commit();
     toast('已套用 ' + state.leave.length + ' 天特休，到月曆看看吧');
@@ -516,7 +532,7 @@
     var first = Math.min.apply(null, days);
     var m = $('m' + C.month(first));
     if (m) m.scrollIntoView({ block: 'start' });
-  });
+  }
 
   /* ================= 特休餘額 ================= */
   $('quota').addEventListener('input', function (e) { state.quota = clampInt(e.target.value, 0, 60); save(); renderBalance(true); renderSim(); });
@@ -582,6 +598,7 @@
 
   /* ================= ICS 匯出 ================= */
   $('icsBtn').addEventListener('click', function () {
+    if (EMBED) { $('icsEmbedNote').hidden = false; return; }
     var inclLeave = $('icsLeave').checked;
     var ranges = inclLeave ? vacationBlocks().map(function (b) {
       return C.toRanges(b.leaveDays).map(function (r) {
@@ -624,7 +641,7 @@
     } catch (e) { return null; }
   }
   function shareUrl() {
-    return location.href.split('#')[0] + '#plan=' + encodePlan();
+    return (PUBLIC_URL || location.href.split('#')[0]) + '#plan=' + encodePlan();
   }
   function renderShareLink() { $('shareLink').value = shareUrl(); }
   $('copyLink').addEventListener('click', function () {
@@ -668,6 +685,9 @@
   var lastBlob = null;
   $('imgBtn').addEventListener('click', function () {
     drawShare($('shareCanvas'));
+    try { $('shareImg').src = $('shareCanvas').toDataURL('image/png'); $('shareImg').hidden = false; $('shareCanvas').hidden = true; } catch (e) { /* 忽略 */ }
+    $('imgTip').hidden = false;
+    if (EMBED) return;
     $('shareCanvas').toBlob(function (b) {
       lastBlob = b;
       $('imgDownload').hidden = false;
@@ -803,13 +823,14 @@
   $('clearOverrides').addEventListener('click', function () {
     var k = Object.keys(state.overrides).length;
     if (!k) { toast('目前沒有排班調整'); return; }
-    if (confirm('要清除 ' + k + ' 筆排班調整嗎？')) { state.overrides = {}; commit(); toast('已清除'); }
+    ask('要清除 ' + k + ' 筆排班調整嗎？', '清除', function () { state.overrides = {}; commit(); toast('已清除'); });
   });
   $('resetAll').addEventListener('click', function () {
-    if (!confirm('要清除所有設定和請假計畫，回到預設狀態嗎？')) return;
-    var tab = state.tab;
-    state = defaults(); state.tab = tab;
-    commit(); toast('已重設');
+    ask('要清除所有設定和請假計畫，回到預設狀態嗎？', '全部重設', function () {
+      var tab = state.tab;
+      state = defaults(); state.tab = tab;
+      commit(); toast('已重設');
+    });
   });
 
   function renderSettings(keepCustom) {
@@ -857,6 +878,11 @@
     renderWorkdays();
     renderSettings(keepCustom);
     renderShareLink();
+  }
+
+  document.querySelectorAll('.public-link').forEach(function (a) { a.href = PUBLIC_URL || location.href.split('#')[0]; });
+  if (EMBED && PUBLIC_URL) {
+    $('embedFoot').hidden = false;
   }
 
   renderAll();

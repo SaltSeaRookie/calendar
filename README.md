@@ -14,6 +14,12 @@
 
 設定和請假計畫存在瀏覽器的 localStorage，不會上傳到任何地方。
 
+## 網站
+
+GitHub Pages：<https://saltsearookie.github.io/calendar/>
+
+第一次需要在 GitHub 開啟：repo 的 **Settings → Pages → Build and deployment**，Source 選 **Deploy from a branch**，分支選 `claude/taiwan-2027-calendar-features-umw4ni`（之後若合併到 `main` 就改選 `main`），資料夾選 `/ (root)`，按 Save。約 1～2 分鐘後網址就能打開。
+
 ## 資料來源
 
 行政院人事行政總處核定的《116 年（2027 年）政府行政機關辦公日曆表》：全年放假 121 天、3 天以上連假 9 個、沒有補行上班日。資料在 `js/data.js`，之後年份可以照同樣格式新增。

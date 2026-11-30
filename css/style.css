@@ -254,6 +254,9 @@ table.rank { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .howto ul { padding-left: 1.2em; }
 .share-grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
 @media (min-width: 860px) { .share-grid { grid-template-columns: 1fr 1fr; } }
+.ask-msg { margin: 0; font-size: 1.05rem; font-weight: 600; }
+.share-preview img { width: 100%; max-width: 420px; height: auto; border-radius: 12px; border: 1px solid var(--line); display: block; margin: 0 auto 8px; }
+.share-preview .hint { text-align: center; }
 .share-preview canvas { width: 100%; max-width: 420px; height: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); display: block; margin: 0 auto; }
 .cycle-preview { display: flex; gap: 3px; flex-wrap: wrap; font-size: .75rem; }
 .cycle-preview span { width: 26px; height: 26px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; background: var(--surface-2); }

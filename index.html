@@ -180,6 +180,7 @@
           <label class="switch-label"><input type="checkbox" id="icsLeave" checked> 我的請假計畫</label>
           <label class="switch-label"><input type="checkbox" id="icsObs"> 紀念日（不放假）</label>
           <button class="btn primary" id="icsBtn">下載 .ics</button>
+          <p class="notice" id="icsEmbedNote" hidden>這個預覽頁面不能下載檔案，請到<a class="public-link" href="#" target="_blank" rel="noopener">完整版網站</a>下載 .ics。</p>
           <details class="howto">
             <summary>怎麼匯入？</summary>
             <ul>
@@ -211,7 +212,7 @@
               <button class="btn" id="copyLink">複製</button>
             </div>
           </div>
-          <div class="share-preview"><canvas id="shareCanvas" width="1080" height="1350" aria-label="休假計畫圖片預覽"></canvas></div>
+          <div class="share-preview"><canvas id="shareCanvas" width="1080" height="1350" aria-label="休假計畫圖片預覽"></canvas><img id="shareImg" alt="我的 2027 休假計畫圖片" hidden><p class="hint" id="imgTip" hidden>手機長按圖片、電腦按右鍵，就能儲存圖片。</p></div>
         </div>
       </div>
     </section>
@@ -281,10 +282,21 @@
     </form>
   </dialog>
 
+  <dialog id="askDialog" class="sheet" aria-labelledby="askMsg">
+    <form method="dialog" class="sheet-inner">
+      <p id="askMsg" class="ask-msg"></p>
+      <div class="dactions">
+        <button class="btn primary" value="ok" id="askOk">確定</button>
+        <button class="btn" value="cancel">取消</button>
+      </div>
+    </form>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <footer class="wrap footer">
     資料來源：行政院人事行政總處・本站僅供規劃參考
+    <p id="embedFoot" hidden>要下載 .ics 或用分享連結，請開<a class="public-link" href="#" target="_blank" rel="noopener">完整版網站</a>。</p>
   </footer>
 
   <script src="js/data.js"></script>
